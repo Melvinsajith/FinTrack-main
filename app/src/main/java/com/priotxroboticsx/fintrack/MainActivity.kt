@@ -19,14 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import androidx.navigation.navArgument // Add this import
+import androidx.navigation.navArgument // <<<--- ADD THIS IMPORT
 import com.priotxroboticsx.fintrack.ui.Routes
 import com.priotxroboticsx.fintrack.ui.theme.FinTrackTheme
-import com.priotxroboticsx.fintrack.ui.theme.screens.AccountsScreen
-import com.priotxroboticsx.fintrack.ui.theme.screens.AddTransactionScreen
-import com.priotxroboticsx.fintrack.ui.theme.screens.DashboardScreen
-import com.priotxroboticsx.fintrack.ui.theme.screens.ReportsScreen
-import com.priotxroboticsx.fintrack.ui.theme.screens.SettingsScreen
+import com.priotxroboticsx.fintrack.ui.theme.screens.*
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -34,51 +30,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             FinTrackTheme {
-                AppShell()
+                MainApp()
             }
         }
     }
 }
 
-data class NavItem(val label: String, val icon: ImageVector, val route: String)
-
 @Composable
-fun AppShell() {
+fun MainApp() {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val navItems = listOf(
-        NavItem("Home", Icons.Default.Home, Routes.DASHBOARD),
-        NavItem("Accounts", Icons.Default.AccountBalanceWallet, Routes.ACCOUNTS),
-        NavItem("Reports", Icons.Default.Assessment, Routes.REPORTS),
-        NavItem("Settings", Icons.Default.Settings, Routes.SETTINGS)
-    )
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    val bottomBarRoutes = setOf(Routes.DASHBOARD, Routes.ACCOUNTS, Routes.REPORTS, Routes.SETTINGS)
+    val showBottomBar = currentRoute in bottomBarRoutes
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                AppBottomBar(
-                    navController = navController,
-                    items = navItems,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-                FloatingActionButton(
-                    onClick = { navController.navigate(Routes.ADD_TRANSACTION) },
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.Center)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Transaction", tint = MaterialTheme.colorScheme.onPrimary)
-                }
+            if (showBottomBar) {
+                AppBottomBarWithFab(navController = navController)
             }
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.DASHBOARD,
+            startDestination = Routes.SPLASH, // Start with the splash screen
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(Routes.SPLASH) {
+                SplashScreen(navController = navController)
+            }
             composable(Routes.DASHBOARD) { DashboardScreen(navController = navController) }
             composable(Routes.ACCOUNTS) { AccountsScreen() }
             composable(Routes.ADD_TRANSACTION) {
@@ -110,6 +95,34 @@ fun AppShell() {
 }
 
 @Composable
+fun AppBottomBarWithFab(navController: NavController) {
+    val navItems = listOf(
+        NavItem("Home", Icons.Default.Home, Routes.DASHBOARD),
+        NavItem("Accounts", Icons.Default.AccountBalanceWallet, Routes.ACCOUNTS),
+        NavItem("Reports", Icons.Default.Assessment, Routes.REPORTS),
+        NavItem("Settings", Icons.Default.Settings, Routes.SETTINGS)
+    )
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        AppBottomBar(
+            navController = navController,
+            items = navItems,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+        FloatingActionButton(
+            onClick = { navController.navigate(Routes.ADD_TRANSACTION) },
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add Transaction", tint = MaterialTheme.colorScheme.onPrimary)
+        }
+    }
+}
+
+data class NavItem(val label: String, val icon: ImageVector, val route: String)
+
+@Composable
 fun AppBottomBar(navController: NavController, items: List<NavItem>, modifier: Modifier = Modifier) {
     NavigationBar(
         modifier = modifier.height(80.dp),
@@ -120,7 +133,6 @@ fun AppBottomBar(navController: NavController, items: List<NavItem>, modifier: M
 
         items.forEachIndexed { index, item ->
             if (index == middleIndex) {
-                // This is where the FAB sits, so we leave a gap.
                 NavigationBarItem(
                     selected = false,
                     onClick = { /* No-op */ },
@@ -150,6 +162,3 @@ fun AppBottomBar(navController: NavController, items: List<NavItem>, modifier: M
         }
     }
 }
-
-
-
